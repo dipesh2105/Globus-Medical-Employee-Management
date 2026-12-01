@@ -3,7 +3,7 @@ package com.app.auth;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,7 +32,9 @@ public class AuthController {
         try {
             authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password()));
-        } catch (BadCredentialsException exception) {
+        } catch (AuthenticationException exception) {
+            // Bad password, unknown user and disabled account all get the same answer,
+            // so the response never reveals which accounts exist or are disabled.
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new ApiErrorResponse(new ApiError(
                             "INVALID_CREDENTIALS", "Username or password is incorrect", null)));

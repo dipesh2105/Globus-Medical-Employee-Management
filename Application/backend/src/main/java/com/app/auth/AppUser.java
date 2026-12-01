@@ -34,4 +34,7 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public String getRole() { return role; }
     public boolean isEnabled() { return enabled; }
+
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
 }

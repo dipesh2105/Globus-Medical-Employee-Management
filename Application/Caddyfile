@@ -1,0 +1,17 @@
+{
+	# Let's Encrypt contact address (optional but recommended).
+	email {$ACME_EMAIL}
+}
+
+# Caddy obtains and renews the TLS certificate for DOMAIN automatically
+# and redirects HTTP to HTTPS.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	reverse_proxy employee-frontend:8080
+}

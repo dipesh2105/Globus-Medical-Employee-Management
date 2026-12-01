@@ -7,7 +7,7 @@ A full-stack web app for managing an organisation's employee directory, built wi
 - **Employees:** a Material data table with server-side pagination, column sorting and debounced search. Admins add, edit and delete records through a form validated on both client and server (email, phone, duplicates), with confirmation dialogs and toast notifications.
 - **Reports:** summary cards, breakdowns by status, department and month, a date-range filter, and Excel and PDF export of the filtered data.
 - **Database:** Flyway-managed migrations with primary-key, foreign-key, unique and check constraints, and soft deletes.
-- **Quality:** 48 automated tests (33 backend, 15 frontend), Swagger API docs, and an [AI usage log](AI_USAGE_LOG.md).
+- **Quality:** 54 automated tests (39 backend, 15 frontend), Swagger API docs, and an [AI usage log](AI_USAGE_LOG.md).
 
 ## Repository layout
 

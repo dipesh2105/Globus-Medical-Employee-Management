@@ -107,3 +107,17 @@ Claude Code (Claude Opus 5.5) in the VS Code extension.
   - Idle tracking should register its listeners outside the Angular zone, so `mousemove` doesn't trigger change detection.
   - During the warning dialog, only its buttons should count as activity.
   - A FK on a natural key is a pragmatic way to add referential integrity to an existing schema without breaking the API.
+
+### 9. Deployment readiness and hosting setup
+- **Prompts:** "Is it ready to deploy as a webapp?" then "Go ahead, do the required changes for hosting."
+- **AI output:**
+  - Hardened the containers: the API runs as a non-root user with a health check; nginx adds security headers, gzip and asset caching.
+  - Bound MySQL and the API to localhost, and moved `.env.example` next to `docker-compose.yml`, where compose actually reads it.
+  - Added `docker-compose.prod.yml` with Caddy for automatic Let's Encrypt HTTPS.
+  - Added `SeedAccountInitializer`, which sets the seeded accounts' passwords from `APP_ADMIN_PASSWORD` / `APP_READONLY_PASSWORD` and can disable the read-only user.
+  - Added a GitHub Actions CI workflow and a README deployment guide.
+- **Review/modification:**
+  - Built the production images and ran them behind Caddy with a local HTTPS certificate. This end-to-end test found a real bug: logging in to a **disabled** account returned 500, because the controller only caught `BadCredentialsException`. It now catches `AuthenticationException` and returns the same 401 as a wrong password, so the response doesn't reveal which accounts exist. A unit test covers it.
+  - An empty `ACME_EMAIL` would have produced an invalid Caddyfile, so the production overlay now requires it.
+  - Configured passwords must be at least 10 characters, and startup fails otherwise.
+- **Learning:** Container builds that succeed don't prove a deployment works; only running the real stack exercised the disabled-account path. Compose's `${VAR:?message}` makes missing production secrets fail fast with a readable error.

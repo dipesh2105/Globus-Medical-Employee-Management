@@ -23,7 +23,7 @@ Angular (4200) ──/api proxy──▶ Spring Boot (8080) ──JPA──▶ M
 
 ### 1. Configure environment
 
-Copy `.env.example` (repository root) to `.env` and set real values. The backend reads these variables:
+For Docker Compose, copy `Application/.env.example` to `Application/.env` and set real values. When running the API directly with Maven, set these variables in your shell:
 
 | Variable | Example | Purpose |
 |---|---|---|
@@ -61,9 +61,41 @@ npm test -- --watch=false --browsers=ChromeHeadless
 
 Alternatively, `docker compose up -d --build` runs all three services.
 
+## Deployment
+
+The stack is three containers: MySQL, the API (non-root, with a health check), and nginx. nginx serves the built Angular app and proxies `/api` to the API, so the browser only ever talks to one origin. For production, [`docker-compose.prod.yml`](docker-compose.prod.yml) adds **Caddy**, which gets and renews a Let's Encrypt HTTPS certificate automatically. Only Caddy is reachable from outside (ports 80 and 443); MySQL, the API and nginx stay on the private Docker network.
+
+### Production server (any Linux VM with Docker)
+
+1. Point a DNS record (for example `employees.yourdomain.com`) at the server's public IP, and open ports 80 and 443.
+2. On the server:
+   ```bash
+   git clone https://github.com/dipesh2105/Globus-Medical-Employee-Management.git
+   cd Globus-Medical-Employee-Management/Application
+   cp .env.example .env
+   nano .env    # set MYSQL_*, JWT_SECRET, APP_ADMIN_PASSWORD, DOMAIN, ACME_EMAIL
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+   ```
+3. Open `https://<DOMAIN>` and sign in as `av.chen` with your `APP_ADMIN_PASSWORD`.
+
+Startup stops with a clear error if `DOMAIN`, `ACME_EMAIL`, `JWT_SECRET` or `APP_ADMIN_PASSWORD` is missing.
+
+**Seeded accounts:** `APP_ADMIN_PASSWORD` and `APP_READONLY_PASSWORD` (10+ characters) replace the demo password at startup, and `APP_READONLY_ENABLED=false` turns off the read-only account. These values are re-applied on every start, so `.env` is the single place to change them. The API logs a warning while any enabled account still uses `password123`.
+
+**Updating:** `git pull` and then rerun the same `docker compose … up -d --build` command. Flyway applies any new migrations on startup.
+
+**Backups:** the data lives in the `employee-mysql-data` volume. A nightly dump is enough for this app:
+```bash
+docker exec employee-management-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' > backup-$(date +%F).sql
+```
+
+### Continuous integration
+
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push and pull request: backend tests, frontend tests and production build, then both Docker image builds.
+
 ## Demo accounts
 
-Both are seeded by Flyway with BCrypt-hashed passwords. **Change them before any shared deployment.**
+Both are seeded by Flyway with BCrypt-hashed passwords. On a hosted instance, set `APP_ADMIN_PASSWORD` / `APP_READONLY_PASSWORD` (see Deployment).
 
 | Username | Password | Role | Access |
 |---|---|---|---|
@@ -136,5 +168,5 @@ Codes: `INVALID_CREDENTIALS`, `UNAUTHORIZED` (401), `FORBIDDEN` (403), `VALIDATI
 
 ## Tests
 
-- **Backend (`mvn test`, 33 tests):** JWT issuing and secret checks; employee service (trimming, duplicate email, soft delete, department FK handling); request validation (phone and email); PDF/Excel content (title, date, filters, pagination); role authorization with MockMvc (401/403/200 per role).
+- **Backend (`mvn test`, 39 tests):** JWT issuing and secret checks; login failure handling (including disabled accounts); seeded-account password configuration; employee service (trimming, duplicate email, soft delete, department FK handling); request validation (phone and email); PDF/Excel content (title, date, filters, pagination); role authorization with MockMvc (401/403/200 per role).
 - **Frontend (`npm test`, 15 tests):** custom validators; auth service token expiry and role parsing; `authGuard`/`adminGuard`; interceptor bearer header and 401 → sign-out.

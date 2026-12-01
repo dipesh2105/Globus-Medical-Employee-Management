@@ -9,7 +9,8 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     ports:
-      - "3307:3306"
+      # Bound to localhost only: reachable for local development, never from the internet.
+      - "127.0.0.1:3307:3306"
     volumes:
       - employee-mysql-data:/var/lib/mysql
     healthcheck:
@@ -27,13 +28,18 @@ services:
       employee-mysql:
         condition: service_healthy
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://employee-mysql:3306/${MYSQL_DATABASE}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_URL: jdbc:mysql://employee-mysql:3306/${MYSQL_DATABASE}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://127.0.0.1:4200}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (at least 32 characters) in .env}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}
+      APP_READONLY_PASSWORD: ${APP_READONLY_PASSWORD:-}
+      APP_READONLY_ENABLED: ${APP_READONLY_ENABLED:-true}
     ports:
-      - "8080:8080"
+      # Localhost only; browsers reach the API through the frontend's /api proxy.
+      - "127.0.0.1:8080:8080"
 
   employee-frontend:
     build:
@@ -41,9 +47,10 @@ services:
     container_name: employee-management-frontend
     restart: unless-stopped
     depends_on:
-      - employee-api
+      employee-api:
+        condition: service_healthy
     ports:
-      - "4200:8080"
+      - "${WEB_PORT:-4200}:8080"
 
 volumes:
   employee-mysql-data:
