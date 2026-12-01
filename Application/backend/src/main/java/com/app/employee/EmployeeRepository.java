@@ -8,9 +8,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSpecificationExecutor<Employee> {
-    boolean existsByEmailIgnoreCase(String email);
+    /** Only active employees hold their email; a removed employee's email can be reused (see V4). */
+    boolean existsByEmailIgnoreCaseAndDeletedAtIsNull(String email);
 
-    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+    boolean existsByEmailIgnoreCaseAndDeletedAtIsNullAndIdNot(String email, Long id);
 
     @Query("select e.status, count(e) from Employee e where e.deletedAt is null group by e.status")
     List<Object[]> countActiveEmployeesByStatus();

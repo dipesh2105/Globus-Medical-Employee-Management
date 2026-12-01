@@ -56,6 +56,8 @@ export class EmployeesComponent implements OnInit {
   readonly error = signal('');
   page = 0;
   sort: Sort = DEFAULT_SORT;
+  /** Increases with every load so a slow, out-of-date response can't overwrite a newer one. */
+  private loadSequence = 0;
 
   ngOnInit(): void {
     // UC-TXN-06: search is debounced 300ms; dropdown filters apply immediately.
@@ -96,6 +98,7 @@ export class EmployeesComponent implements OnInit {
   }
 
   async load(): Promise<void> {
+    const sequence = ++this.loadSequence;
     this.loading.set(true);
     this.error.set('');
     try {
@@ -107,12 +110,14 @@ export class EmployeesComponent implements OnInit {
         department: this.department.value,
         status: this.status.value
       });
+      if (sequence !== this.loadSequence) return;
       this.employees.set(result.items);
       this.totalElements.set(result.totalElements);
     } catch (error: unknown) {
+      if (sequence !== this.loadSequence) return;
       this.error.set(apiErrorMessage(error, 'Could not load employees. Check the API connection and try again.'));
     } finally {
-      this.loading.set(false);
+      if (sequence === this.loadSequence) this.loading.set(false);
     }
   }
 

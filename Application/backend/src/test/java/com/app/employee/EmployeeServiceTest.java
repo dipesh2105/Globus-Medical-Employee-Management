@@ -32,7 +32,7 @@ class EmployeeServiceTest {
     void createsEmployeeWithTrimmedFields() {
         EmployeeRequest request = new EmployeeRequest(
                 " Avery Chen ", " Engineering ", " avery.chen@example.com ", " 555-0101 ", EmployeeStatus.ACTIVE);
-        when(employeeRepository.existsByEmailIgnoreCase(request.email())).thenReturn(false);
+        when(employeeRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull(request.email())).thenReturn(false);
         when(departmentRepository.findFirstByNameIgnoreCase("Engineering")).thenReturn(Optional.of(new Department("Engineering")));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -49,7 +49,7 @@ class EmployeeServiceTest {
     void rejectsDuplicateEmailWithoutSaving() {
         EmployeeRequest request = new EmployeeRequest(
                 "Avery Chen", "Engineering", "avery.chen@example.com", null, EmployeeStatus.ACTIVE);
-        when(employeeRepository.existsByEmailIgnoreCase(request.email())).thenReturn(true);
+        when(employeeRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull(request.email())).thenReturn(true);
 
         assertThatThrownBy(() -> employeeService.create(request))
                 .isInstanceOf(ApiException.class)
@@ -89,7 +89,7 @@ class EmployeeServiceTest {
     void createsMissingDepartmentBeforeSavingEmployee() {
         EmployeeRequest request = new EmployeeRequest(
                 "Avery Chen", " Research ", "avery.chen@example.com", null, EmployeeStatus.ACTIVE);
-        when(employeeRepository.existsByEmailIgnoreCase(request.email())).thenReturn(false);
+        when(employeeRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull(request.email())).thenReturn(false);
         when(departmentRepository.findFirstByNameIgnoreCase("Research")).thenReturn(Optional.empty());
         when(departmentRepository.saveAndFlush(any(Department.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -106,7 +106,7 @@ class EmployeeServiceTest {
     void reusesCanonicalDepartmentNameWithoutCreatingDuplicate() {
         EmployeeRequest request = new EmployeeRequest(
                 "Avery Chen", "engineering", "avery.chen@example.com", null, EmployeeStatus.ACTIVE);
-        when(employeeRepository.existsByEmailIgnoreCase(request.email())).thenReturn(false);
+        when(employeeRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull(request.email())).thenReturn(false);
         // The case-insensitive lookup returns the stored "Engineering" row for "engineering".
         when(departmentRepository.findFirstByNameIgnoreCase("engineering")).thenReturn(Optional.of(new Department("Engineering")));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));

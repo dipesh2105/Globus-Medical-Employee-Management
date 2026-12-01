@@ -128,7 +128,7 @@ Managed by Flyway (`backend/src/main/resources/db/migration`, rollbacks in `db/r
 | Table | Key constraints |
 |---|---|
 | `departments` | PK `name` |
-| `employees` | PK `id`; UNIQUE `email`; NOT NULL name/department/email/status; CHECK status ∈ (ACTIVE, ON_LEAVE, INACTIVE); **FK `department` → `departments.name`**; indexes on department, status, created_at, deleted_at |
+| `employees` | PK `id`; email UNIQUE among active (not removed) employees, via generated column `active_email`; NOT NULL name/department/email/status; CHECK status ∈ (ACTIVE, ON_LEAVE, INACTIVE); **FK `department` → `departments.name`**; indexes on department, status, created_at, deleted_at |
 | `users` | PK `username`; BCrypt `password_hash`; CHECK role ∈ (ADMIN, USER) |
 
 Employees are soft-deleted (`deleted_at`) and excluded from all reads and reports. New departments typed in the employee form are created automatically so the FK always holds.
@@ -170,5 +170,5 @@ Codes: `INVALID_CREDENTIALS`, `UNAUTHORIZED` (401), `FORBIDDEN` (403), `VALIDATI
 
 ## Tests
 
-- **Backend (`mvn test`, 39 tests):** JWT issuing and secret checks; login failure handling (including disabled accounts); seeded-account password configuration; employee service (trimming, duplicate email, soft delete, department FK handling); request validation (phone and email); PDF/Excel content (title, date, filters, pagination); role authorization with MockMvc (401/403/200 per role).
-- **Frontend (`npm test`, 15 tests):** custom validators; auth service token expiry and role parsing; `authGuard`/`adminGuard`; interceptor bearer header and 401 → sign-out.
+- **Backend (`mvn test`, 45 tests):** JWT issuing and secret checks; login failure handling (including disabled accounts); seeded-account password configuration; employee service (trimming, duplicate email, soft delete, department FK handling); request validation (phone and email); PDF/Excel content (title, date, filters, pagination); role authorization with MockMvc (401/403/200 per role); 404/405/415 error mapping; tokens for deleted accounts; literal `%`/`_` in search.
+- **Frontend (`npm test`, 19 tests):** custom validators; auth service token expiry and role parsing; `authGuard`/`adminGuard`; interceptor bearer header and 401 → sign-out; idle sign-out shared across browser tabs.

@@ -34,7 +34,7 @@ public class EmployeeService {
 
     @Transactional
     public EmployeeResponse create(EmployeeRequest request) {
-        if (employeeRepository.existsByEmailIgnoreCase(request.email())) {
+        if (employeeRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull(request.email())) {
             throw new ApiException("EMAIL_EXISTS", "An employee with this email already exists", HttpStatus.CONFLICT);
         }
         Employee employee = new Employee(
@@ -49,7 +49,7 @@ public class EmployeeService {
     @Transactional
     public EmployeeResponse update(@NonNull Long id, EmployeeRequest request) {
         Employee employee = findActiveById(id);
-        if (employeeRepository.existsByEmailIgnoreCaseAndIdNot(request.email(), id)) {
+        if (employeeRepository.existsByEmailIgnoreCaseAndDeletedAtIsNullAndIdNot(request.email(), id)) {
             throw new ApiException("EMAIL_EXISTS", "An employee with this email already exists", HttpStatus.CONFLICT);
         }
         employee.setName(request.name().trim());

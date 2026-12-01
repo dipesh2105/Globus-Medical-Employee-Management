@@ -8,6 +8,10 @@ import { NotificationService } from './notification.service';
 export const TOKEN_KEY = 'employee-management-token';
 const USERNAME_KEY = 'employee-management-username';
 export const REMEMBERED_USER_KEY = 'employee-management-remembered-user';
+/** Last user activity in any tab (epoch ms), so one idle tab doesn't sign out a tab in use. */
+export const LAST_ACTIVITY_KEY = 'employee-management-last-activity';
+/** Write the shared activity time at most this often. */
+const ACTIVITY_WRITE_INTERVAL_MS = 5000;
 
 /** UC-LOGIN-04: sign out after 30 minutes without user activity. */
 export const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
@@ -47,6 +51,7 @@ export class AuthService {
   private warningTimer?: ReturnType<typeof setTimeout>;
   private warningRef?: MatDialogRef<SessionWarningDialogComponent, boolean>;
   private refreshInFlight?: Promise<void>;
+  private lastActivityWrite = 0;
 
   constructor() {
     if (typeof document !== 'undefined') {
@@ -55,9 +60,14 @@ export class AuthService {
         for (const eventName of ['click', 'keydown', 'mousemove', 'touchstart', 'scroll']) {
           document.addEventListener(eventName, () => this.onActivity(), { passive: true });
         }
+        window.addEventListener('storage', (event) => this.onOtherTabChange(event));
       });
     }
-    if (this.isAuthenticated) this.resetIdleTimers();
+    if (this.isAuthenticated) {
+      // Sessions started before activity was shared have no timestamp yet.
+      if (!localStorage.getItem(LAST_ACTIVITY_KEY)) this.recordActivity(true);
+      this.resetIdleTimers();
+    }
   }
 
   get token(): string | null {
@@ -95,6 +105,7 @@ export class AuthService {
     localStorage.setItem(USERNAME_KEY, username);
     if (remember) localStorage.setItem(REMEMBERED_USER_KEY, username);
     else localStorage.removeItem(REMEMBERED_USER_KEY);
+    this.recordActivity(true);
     this.resetIdleTimers();
   }
 
@@ -114,6 +125,7 @@ export class AuthService {
     this.warningRef = undefined;
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USERNAME_KEY);
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
   }
 
   logout(reason: LogoutReason = 'manual'): void {
@@ -128,21 +140,68 @@ export class AuthService {
   private onActivity(): void {
     // While the warning is open only its buttons count, so a stray mouse move can't dismiss it.
     if (!this.isAuthenticated || this.warningRef) return;
+    this.recordActivity();
     this.resetIdleTimers();
     const expiresAt = this.tokenExpiresAt;
     if (expiresAt !== null && expiresAt - Date.now() < REFRESH_WINDOW_MS) void this.refresh();
   }
 
+  /** Shares this tab's activity with the other tabs (throttled, unless `force`). */
+  private recordActivity(force = false): void {
+    const now = Date.now();
+    if (!force && now - this.lastActivityWrite < ACTIVITY_WRITE_INTERVAL_MS) return;
+    this.lastActivityWrite = now;
+    localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
+  }
+
+  /** Milliseconds since the last activity in any tab. */
+  private idleFor(): number {
+    const last = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
+    return Number.isFinite(last) && last > 0 ? Date.now() - last : IDLE_TIMEOUT_MS;
+  }
+
+  /** Schedules the warning and sign-out relative to the last activity in any tab. */
   private resetIdleTimers(): void {
     this.clearTimers();
+    const remaining = Math.max(0, IDLE_TIMEOUT_MS - this.idleFor());
     this.zone.runOutsideAngular(() => {
-      this.warningTimer = setTimeout(() => this.zone.run(() => this.showIdleWarning()), IDLE_TIMEOUT_MS - IDLE_WARNING_MS);
-      this.idleTimer = setTimeout(() => this.zone.run(() => this.logout('idle')), IDLE_TIMEOUT_MS);
+      this.warningTimer = setTimeout(() => this.zone.run(() => this.showIdleWarning()), Math.max(0, remaining - IDLE_WARNING_MS));
+      this.idleTimer = setTimeout(() => this.zone.run(() => this.onIdleTimeout()), remaining);
     });
+  }
+
+  private onIdleTimeout(): void {
+    // Another tab may have been used since this timer was set.
+    if (this.idleFor() < IDLE_TIMEOUT_MS) {
+      this.resetIdleTimers();
+      return;
+    }
+    this.logout('idle');
+  }
+
+  /** Keeps tabs in step: sign-out and activity in one tab apply to all of them. */
+  private onOtherTabChange(event: StorageEvent): void {
+    if (event.key === TOKEN_KEY && !event.newValue) {
+      this.zone.run(() => {
+        this.clearTimers();
+        this.warningRef?.close();
+        this.warningRef = undefined;
+        void this.router.navigate(['/login']);
+      });
+    } else if (event.key === LAST_ACTIVITY_KEY && event.newValue && this.isAuthenticated) {
+      this.zone.run(() => {
+        this.warningRef?.close(true); // The user is active elsewhere: drop this tab's warning.
+        this.resetIdleTimers();
+      });
+    }
   }
 
   private showIdleWarning(): void {
     if (!this.isAuthenticated || this.warningRef) return;
+    if (this.idleFor() < IDLE_TIMEOUT_MS - IDLE_WARNING_MS) {
+      this.resetIdleTimers(); // Active in another tab.
+      return;
+    }
     this.warningRef = this.dialog.open<SessionWarningDialogComponent, SessionWarningData, boolean>(
       SessionWarningDialogComponent,
       { data: { seconds: IDLE_WARNING_MS / 1000 }, disableClose: true, width: '420px' }
@@ -150,6 +209,7 @@ export class AuthService {
     this.warningRef.afterClosed().subscribe((stay) => {
       this.warningRef = undefined;
       if (stay === true) {
+        this.recordActivity(true);
         this.resetIdleTimers();
         void this.refresh();
       } else if (stay === false) {

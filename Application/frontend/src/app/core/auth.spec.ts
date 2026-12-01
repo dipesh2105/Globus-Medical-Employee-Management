@@ -6,7 +6,7 @@ import { Router, UrlTree, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { adminGuard, authGuard } from './auth.guard';
 import { authInterceptor } from './auth.interceptor';
-import { AuthService, TOKEN_KEY } from './auth.service';
+import { AuthService, IDLE_TIMEOUT_MS, LAST_ACTIVITY_KEY, TOKEN_KEY } from './auth.service';
 
 /** Builds an unsigned JWT-shaped string; the client only reads the payload. */
 function fakeToken(payload: { role?: string; exp?: number }): string {
@@ -46,6 +46,27 @@ describe('authentication', () => {
       expect(auth.isAuthenticated).toBeFalse();
       localStorage.setItem(TOKEN_KEY, fakeToken({ exp: anHourAgo() }));
       expect(auth.isAuthenticated).toBeFalse();
+    });
+
+    it('does not sign out for idleness while another tab is in use', () => {
+      localStorage.setItem(TOKEN_KEY, fakeToken({ role: 'ADMIN', exp: inOneHour() }));
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now() - 1000));
+      (auth as unknown as { onIdleTimeout(): void }).onIdleTimeout();
+      expect(auth.token).not.toBeNull();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('signs out once every tab has been idle for the timeout', () => {
+      localStorage.setItem(TOKEN_KEY, fakeToken({ role: 'ADMIN', exp: inOneHour() }));
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now() - IDLE_TIMEOUT_MS - 1000));
+      (auth as unknown as { onIdleTimeout(): void }).onIdleTimeout();
+      expect(auth.token).toBeNull();
+      expect(router.navigate).toHaveBeenCalledWith(['/login']);
+    });
+
+    it('follows a sign-out made in another tab', () => {
+      window.dispatchEvent(new StorageEvent('storage', { key: TOKEN_KEY, oldValue: 'x', newValue: null }));
+      expect(router.navigate).toHaveBeenCalledWith(['/login']);
     });
 
     it('reads the role claim from a valid token', () => {
@@ -101,6 +122,17 @@ describe('authentication', () => {
       await response;
 
       expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+      expect(router.navigate).toHaveBeenCalledWith(['/login']);
+    });
+
+    it('also redirects on 401 when the token was already removed by another tab', async () => {
+      const http = TestBed.inject(HttpClient);
+      const controller = TestBed.inject(HttpTestingController);
+
+      const response = firstValueFrom(http.get('/api/employees')).catch((error: unknown) => error);
+      controller.expectOne('/api/employees').flush({}, { status: 401, statusText: 'Unauthorized' });
+      await response;
+
       expect(router.navigate).toHaveBeenCalledWith(['/login']);
     });
   });

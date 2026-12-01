@@ -10,13 +10,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 
 @Entity
-@Table(name = "employees", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_employees_email", columnNames = "email")
-})
+// Email is unique among active employees only: enforced by uk_employees_active_email on a
+// generated column (V4), so a removed employee's email can be given to a new record.
+@Table(name = "employees")
 public class Employee {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -135,3 +135,16 @@ Claude Code (Claude Opus 5.5) in the VS Code extension.
   - **Render limits measured, not assumed:** the API ran in a container capped at 512 MB and 0.1 CPU. It used about 230 MB, so memory is fine, but startup took about 100 s. Lazy initialization was tried and rejected (no faster startup, slower first request). The login page therefore retries health checks for up to 3 minutes, because Vercel's proxy times out after 30 s.
 - **Learning:** "MySQL-compatible" isn't identical; collation defaults alone changed behaviour. Free-tier CPU limits matter more than memory for JVM startup, so the UI has to handle cold starts explicitly.
 - **Outcome:** Hosting was later cancelled before anything was deployed. `vercel.json`, `render.yaml` and the guide were removed. The case-insensitive department lookup and the login page's server-waking handling were kept, because they are correct on any host.
+
+### 11. Bug sweep
+- **Prompt:** "In this app clean all the bugs, problems."
+- **AI output:** Reviewed the backend and frontend, probed the running API with curl, and fixed what it confirmed:
+  - Unknown URLs, wrong HTTP methods and wrong content types returned **500**. They now return 404, 405 and 415.
+  - A removed employee's email could never be reused ("already exists" for someone no longer listed). Migration V4 makes email unique among active employees only, using a generated column, with a rollback script.
+  - Searching for `%` or `_` matched every record. Search text is now escaped, so it is matched literally.
+  - A valid token for a deleted account could reach the controllers' error path. It is now a clean 401.
+  - Frontend: quick filter changes could show results from an older request; each list now ignores out-of-date responses.
+  - Frontend: an idle browser tab signed the user out of a tab they were using. Idle time is now shared across tabs, and signing out in one tab signs out the others.
+  - Frontend: Excel/PDF downloads could be cancelled in Firefox/Safari because the file link was released immediately.
+- **Review/modification:** Each backend bug was reproduced against the running API before fixing and re-checked afterwards on a copy of the database (V4 applied cleanly; normal search, duplicate detection and exports unchanged). 10 tests were added (64 in total, all passing).
+- **Learning:** A catch-all exception handler hides Spring's own 4xx errors as 500s unless it checks for them. Soft deletes and unique constraints conflict unless the constraint only covers active rows.

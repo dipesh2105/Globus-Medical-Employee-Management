@@ -70,6 +70,8 @@ export class ReportsComponent implements OnInit {
   readonly error = signal('');
   page = 0;
   sort: Sort = DEFAULT_SORT;
+  /** Increases with every load so a slow, out-of-date response can't overwrite a newer one. */
+  private loadSequence = 0;
 
   readonly statusEntries = computed(() =>
     this.statuses.map((status): [string, number] => [status, this.summary().byStatus[status] ?? 0]));
@@ -117,6 +119,7 @@ export class ReportsComponent implements OnInit {
 
   async load(): Promise<void> {
     if (this.filters.invalid) return;
+    const sequence = ++this.loadSequence;
     this.loading.set(true);
     this.error.set('');
     const filters = this.currentFilters();
@@ -125,13 +128,15 @@ export class ReportsComponent implements OnInit {
         this.api.getReport({ ...filters, page: this.page, size: this.pageSize, sort: `${this.sort.active},${this.sort.direction}` }),
         this.api.getSummary({ fromDate: filters.fromDate, toDate: filters.toDate })
       ]);
+      if (sequence !== this.loadSequence) return;
       this.employees.set(report.items);
       this.totalElements.set(report.totalElements);
       this.summary.set(summary);
     } catch (error: unknown) {
+      if (sequence !== this.loadSequence) return;
       this.error.set(apiErrorMessage(error, 'Could not load report data.'));
     } finally {
-      this.loading.set(false);
+      if (sequence === this.loadSequence) this.loading.set(false);
     }
   }
 
@@ -145,8 +150,11 @@ export class ReportsComponent implements OnInit {
       const link = document.createElement('a');
       link.href = url;
       link.download = `employee-report-${toIsoDate(new Date())}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
+      link.remove();
+      // Revoking immediately can cancel the download in Firefox and Safari.
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
       this.notify.success(`${format === 'excel' ? 'Excel' : 'PDF'} report downloaded.`);
     } catch (error: unknown) {
       this.notify.error(apiErrorMessage(error, `Could not export the ${format.toUpperCase()} report.`));

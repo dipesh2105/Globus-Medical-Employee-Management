@@ -5,6 +5,7 @@ import java.io.IOException;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -61,6 +62,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
             authenticationEntryPoint.commence(request, response,
                     new BadCredentialsException("Invalid or expired bearer token", exception));
+            return;
+        } catch (AuthenticationException exception) {
+            // The token is genuine but its account no longer exists.
+            SecurityContextHolder.clearContext();
+            authenticationEntryPoint.commence(request, response, exception);
             return;
         }
         filterChain.doFilter(request, response);
