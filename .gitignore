@@ -28,3 +28,9 @@ out-tsc/
 *.iml
 .DS_Store
 Thumbs.db
+
+# Local database backups
+backups/
+
+# Local API run directory (copied jar and logs)
+Application/backend/run/

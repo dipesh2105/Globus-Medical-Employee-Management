@@ -19,4 +19,4 @@ A full-stack web app for managing an organisation's employee directory, built wi
 | [`api-test-collections`](api-test-collections) | PowerShell scripts that call each API endpoint |
 | [`AI_USAGE_LOG.md`](AI_USAGE_LOG.md) | AI tools, prompts, and how their output was reviewed |
 
-**Setup, demo accounts, schema and the full API reference are in [Application/README.md](Application/README.md).**
+**Setup, demo accounts, schema and the full API reference are in [Application/README.md](Application/README.md).** For free hosting, see [Application/deploy/ORACLE_CLOUD.md](Application/deploy/ORACLE_CLOUD.md).
