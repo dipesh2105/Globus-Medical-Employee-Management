@@ -15,6 +15,7 @@ import { MatTableModule } from '@angular/material/table';
 import { debounceTime } from 'rxjs';
 import { ApiService, Employee, EmployeeFilters, EmployeeStatus, ReportSummary } from '../../core/api.service';
 import { apiErrorMessage } from '../../core/errors';
+import { liveRefresh } from '../../core/live-refresh';
 import { NotificationService } from '../../core/notification.service';
 import { dateRangeValidator } from '../../core/validators';
 
@@ -27,10 +28,20 @@ export function toIsoDate(date: Date | null): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-/** UC-RPT-05 default range: first day of the current month through today. */
-function currentMonth(): { fromDate: Date; toDate: Date } {
-  const today = new Date();
-  return { fromDate: new Date(today.getFullYear(), today.getMonth(), 1), toDate: new Date(today.getFullYear(), today.getMonth(), today.getDate()) };
+export type RangePreset = 'month' | 'year' | 'all';
+
+/** Date range for a quick preset; "month" is the UC-RPT-05 default (first of the month through today). */
+export function presetRange(preset: RangePreset, today = new Date()): { fromDate: Date | null; toDate: Date | null } {
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  switch (preset) {
+    case 'month': return { fromDate: new Date(today.getFullYear(), today.getMonth(), 1), toDate: end };
+    case 'year': return { fromDate: new Date(today.getFullYear(), 0, 1), toDate: end };
+    case 'all': return { fromDate: null, toDate: null };
+  }
+}
+
+function currentMonth(): { fromDate: Date | null; toDate: Date | null } {
+  return presetRange('month');
 }
 
 @Component({
@@ -52,6 +63,9 @@ export class ReportsComponent implements OnInit {
   readonly statuses: EmployeeStatus[] = ['Active', 'On Leave', 'Inactive'];
   readonly columns = ['name', 'department', 'email', 'status', 'createdAt'];
   readonly pageSize = PAGE_SIZE;
+  readonly presets: { key: RangePreset; label: string }[] = [
+    { key: 'month', label: 'This month' }, { key: 'year', label: 'This year' }, { key: 'all', label: 'All time' }
+  ];
 
   readonly filters = inject(FormBuilder).group({
     search: [''],
@@ -68,6 +82,8 @@ export class ReportsComponent implements OnInit {
   readonly loading = signal(true);
   readonly exporting = signal<'excel' | 'pdf' | null>(null);
   readonly error = signal('');
+  /** When the figures on screen were last read from the database. */
+  readonly lastUpdated = signal<Date | null>(null);
   page = 0;
   sort: Sort = DEFAULT_SORT;
   /** Increases with every load so a slow, out-of-date response can't overwrite a newer one. */
@@ -87,7 +103,30 @@ export class ReportsComponent implements OnInit {
     this.filters.valueChanges.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (this.filters.valid) this.applyFilters();
     });
-    void this.api.listDepartments().then((items) => this.departments.set(items)).catch(() => undefined);
+    this.loadDepartments();
+    void this.load();
+    // Re-read the report in the background so new, edited or deleted records show up without a reload.
+    liveRefresh(this.destroyRef, () => {
+      this.loadDepartments();
+      void this.load({ silent: true });
+    });
+  }
+
+  /** The preset matching the current date range, if any (used to highlight its button). */
+  get activePreset(): RangePreset | null {
+    const { fromDate, toDate } = this.filters.getRawValue();
+    return this.presets.map((preset) => preset.key).find((key) => {
+      const range = presetRange(key);
+      return toIsoDate(range.fromDate) === toIsoDate(fromDate ?? null) && toIsoDate(range.toDate) === toIsoDate(toDate ?? null);
+    }) ?? null;
+  }
+
+  setRange(preset: RangePreset): void {
+    this.filters.patchValue(presetRange(preset));
+  }
+
+  refresh(): void {
+    this.loadDepartments();
     void this.load();
   }
 
@@ -117,11 +156,14 @@ export class ReportsComponent implements OnInit {
     void this.load();
   }
 
-  async load(): Promise<void> {
-    if (this.filters.invalid) return;
+  /** `silent` is for background refreshes: no progress bar, and never interrupts a load the user started. */
+  async load(options: { silent?: boolean } = {}): Promise<void> {
+    if (this.filters.invalid || (options.silent && this.loading())) return;
     const sequence = ++this.loadSequence;
-    this.loading.set(true);
-    this.error.set('');
+    if (!options.silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     const filters = this.currentFilters();
     try {
       const [report, summary] = await Promise.all([
@@ -132,6 +174,8 @@ export class ReportsComponent implements OnInit {
       this.employees.set(report.items);
       this.totalElements.set(report.totalElements);
       this.summary.set(summary);
+      this.lastUpdated.set(new Date());
+      this.error.set('');
     } catch (error: unknown) {
       if (sequence !== this.loadSequence) return;
       this.error.set(apiErrorMessage(error, 'Could not load report data.'));
@@ -161,6 +205,10 @@ export class ReportsComponent implements OnInit {
     } finally {
       this.exporting.set(null);
     }
+  }
+
+  private loadDepartments(): void {
+    void this.api.listDepartments().then((items) => this.departments.set(items)).catch(() => undefined);
   }
 
   private currentFilters(): EmployeeFilters {

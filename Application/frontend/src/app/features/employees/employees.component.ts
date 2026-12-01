@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -15,6 +16,7 @@ import { debounceTime, distinctUntilChanged, merge } from 'rxjs';
 import { ApiService, Employee, EmployeeStatus } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { apiErrorMessage } from '../../core/errors';
+import { liveRefresh } from '../../core/live-refresh';
 import { NotificationService } from '../../core/notification.service';
 import { confirmAction } from '../../shared/confirm-dialog.component';
 import { EmployeeFormData, EmployeeFormDialogComponent, EmployeeFormResult } from './employee-form-dialog.component';
@@ -26,7 +28,7 @@ const DEFAULT_SORT: Sort = { active: 'name', direction: 'asc' };
   selector: 'app-employees',
   standalone: true,
   imports: [
-    ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    DatePipe, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatTableModule, MatSortModule, MatPaginatorModule, MatProgressBarModule, MatTooltipModule
   ],
   templateUrl: './employees.component.html',
@@ -54,6 +56,8 @@ export class EmployeesComponent implements OnInit {
   readonly totalElements = signal(0);
   readonly loading = signal(true);
   readonly error = signal('');
+  /** When the table was last read from the database. */
+  readonly lastUpdated = signal<Date | null>(null);
   page = 0;
   sort: Sort = DEFAULT_SORT;
   /** Increases with every load so a slow, out-of-date response can't overwrite a newer one. */
@@ -66,6 +70,16 @@ export class EmployeesComponent implements OnInit {
       this.department.valueChanges,
       this.status.valueChanges
     ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.applyFilters());
+    void this.loadDepartments();
+    void this.load();
+    // Re-read the directory in the background so changes from other users or tabs show up without a reload.
+    liveRefresh(this.destroyRef, () => {
+      void this.loadDepartments();
+      void this.load({ silent: true });
+    });
+  }
+
+  refresh(): void {
     void this.loadDepartments();
     void this.load();
   }
@@ -97,10 +111,14 @@ export class EmployeesComponent implements OnInit {
     void this.load();
   }
 
-  async load(): Promise<void> {
+  /** `silent` is for background refreshes: no progress bar, and never interrupts a load the user started. */
+  async load(options: { silent?: boolean } = {}): Promise<void> {
+    if (options.silent && this.loading()) return;
     const sequence = ++this.loadSequence;
-    this.loading.set(true);
-    this.error.set('');
+    if (!options.silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     try {
       const result = await this.api.listEmployees({
         page: this.page,
@@ -113,6 +131,8 @@ export class EmployeesComponent implements OnInit {
       if (sequence !== this.loadSequence) return;
       this.employees.set(result.items);
       this.totalElements.set(result.totalElements);
+      this.lastUpdated.set(new Date());
+      this.error.set('');
     } catch (error: unknown) {
       if (sequence !== this.loadSequence) return;
       this.error.set(apiErrorMessage(error, 'Could not load employees. Check the API connection and try again.'));

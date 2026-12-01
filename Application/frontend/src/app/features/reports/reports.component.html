@@ -1,6 +1,10 @@
 <section class="page-heading">
   <div><p class="eyebrow">WORKFORCE INSIGHTS</p><h1>Employee reports</h1><p class="muted">Review headcount, status mix, and employee records.</p></div>
   <div class="export-actions">
+    <span class="live-status" aria-live="polite" title="Figures refresh automatically every 15 seconds">
+      <span class="live-dot" aria-hidden="true"></span>Live · {{ lastUpdated() ? 'updated ' + (lastUpdated() | date: 'mediumTime') : 'loading…' }}
+    </span>
+    <button mat-stroked-button type="button" [disabled]="loading()" (click)="refresh()">↻ Refresh</button>
     <button mat-stroked-button type="button" [disabled]="exporting() !== null || filters.invalid" (click)="export('pdf')">{{ exporting() === 'pdf' ? 'Exporting…' : '↓ PDF' }}</button>
     <button mat-flat-button type="button" [disabled]="exporting() !== null || filters.invalid" (click)="export('excel')">{{ exporting() === 'excel' ? 'Exporting…' : '↓ Excel' }}</button>
   </div>
@@ -8,6 +12,12 @@
 @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
 
 <form class="panel report-filters" [formGroup]="filters" aria-label="Report filters">
+  <div class="presets" role="group" aria-label="Quick date ranges">
+    @for (preset of presets; track preset.key) {
+      <button mat-stroked-button type="button" [class.selected]="activePreset === preset.key"
+              [attr.aria-pressed]="activePreset === preset.key" (click)="setRange(preset.key)">{{ preset.label }}</button>
+    }
+  </div>
   <mat-form-field appearance="outline" class="range" subscriptSizing="dynamic">
     <mat-label>Created between</mat-label>
     <mat-date-range-input [rangePicker]="picker">

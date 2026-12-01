@@ -1,5 +1,10 @@
 :host { display: block; }
-.export-actions { display: flex; gap: 8px; }
+.export-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.live-status { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; color: var(--muted); font-size: 12px; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px #27765f26; }
+.presets { display: flex; gap: 6px; flex-basis: 100%; }
+.presets button { min-width: 0; padding: 0 12px; height: 32px; font-size: 12px; }
+.presets button.selected { color: #fff; border-color: var(--blue); background: var(--blue); }
 .report-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; padding: 14px; }
 .report-filters mat-form-field { width: 195px; }
 .report-filters .range { width: 270px; }

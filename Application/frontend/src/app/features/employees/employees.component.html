@@ -36,6 +36,10 @@
   <div class="table-meta">
     <strong>Employee directory</strong><span>{{ totalElements() }} records</span>
     @if (auth.isAdmin) { <span class="hint">Click a row to edit</span> }
+    <span class="live-status" [class.push-right]="!auth.isAdmin" aria-live="polite" title="The list refreshes automatically every 15 seconds">
+      <span class="live-dot" aria-hidden="true"></span>Live · {{ lastUpdated() ? 'updated ' + (lastUpdated() | date: 'mediumTime') : 'loading…' }}
+    </span>
+    <button mat-stroked-button type="button" class="refresh" [disabled]="loading()" (click)="refresh()">↻ Refresh</button>
   </div>
   @if (loading()) { <mat-progress-bar mode="indeterminate" /> } @else { <div class="progress-spacer"></div> }
 
