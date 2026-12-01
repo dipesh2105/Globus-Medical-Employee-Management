@@ -70,6 +70,6 @@ class ReportExportServiceTest {
 
     private static EmployeeResponse employee(int id) {
         return new EmployeeResponse((long) id, "Employee " + id, "Engineering", "employee" + id + "@example.com",
-                "555-0101", EmployeeStatus.ACTIVE, Instant.parse("2026-11-15T09:00:00Z"));
+                "5550100101", EmployeeStatus.ACTIVE, Instant.parse("2026-11-15T09:00:00Z"));
     }
 }

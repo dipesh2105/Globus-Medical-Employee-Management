@@ -31,7 +31,7 @@ class EmployeeServiceTest {
         @SuppressWarnings("null")
     void createsEmployeeWithTrimmedFields() {
         EmployeeRequest request = new EmployeeRequest(
-                " Avery Chen ", " Engineering ", " avery.chen@example.com ", " 555-0101 ", EmployeeStatus.ACTIVE);
+                " Avery Chen ", " Engineering ", " avery.chen@example.com ", " (555) 010-0101 ", EmployeeStatus.ACTIVE);
         when(employeeRepository.existsByEmailIgnoreCaseAndDeletedAtIsNull(request.email())).thenReturn(false);
         when(departmentRepository.findFirstByNameIgnoreCase("Engineering")).thenReturn(Optional.of(new Department("Engineering")));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -41,7 +41,7 @@ class EmployeeServiceTest {
         assertThat(created.name()).isEqualTo("Avery Chen");
         assertThat(created.department()).isEqualTo("Engineering");
         assertThat(created.email()).isEqualTo("avery.chen@example.com");
-        assertThat(created.phone()).isEqualTo("555-0101");
+        assertThat(created.phone()).isEqualTo("5550100101");
     }
 
     @Test

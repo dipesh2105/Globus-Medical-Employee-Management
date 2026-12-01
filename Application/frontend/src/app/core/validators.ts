@@ -1,10 +1,10 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 /**
- * Optional leading "+", then 7-15 digits separated by spaces, dashes or parentheses.
+ * Exactly 10 digits, optionally separated by spaces, dashes or parentheses.
  * Mirrors EmployeeRequest.PHONE_PATTERN on the backend.
  */
-export const PHONE_PATTERN = /^\+?[ ()-]*(?:\d[ ()-]*){7,15}$/;
+export const PHONE_PATTERN = /^[ ()-]*(?:\d[ ()-]*){10}$/;
 
 /** Empty values pass (combine with Validators.required when the field is mandatory). */
 export function phoneValidator(): ValidatorFn {

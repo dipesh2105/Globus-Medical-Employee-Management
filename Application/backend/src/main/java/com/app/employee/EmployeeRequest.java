@@ -13,10 +13,10 @@ public record EmployeeRequest(
         String email,
         @Size(max = 32)
         @Pattern(regexp = PHONE_PATTERN,
-                message = "Phone must contain 7-15 digits and only +, spaces, dashes or parentheses")
+                message = "Phone must be exactly 10 digits; spaces, dashes or parentheses are allowed")
         String phone,
         @NotNull(message = "Status is required") EmployeeStatus status) {
 
-    /** Empty, or an optional leading + followed by 7-15 digits separated by spaces, dashes or parentheses. */
-    public static final String PHONE_PATTERN = "^$|^\\+?[ ()-]*(?:\\d[ ()-]*){7,15}$";
+    /** Empty, or exactly 10 digits, optionally separated by spaces, dashes or parentheses. */
+    public static final String PHONE_PATTERN = "^$|^[ ()-]*(?:\\d[ ()-]*){10}$";
 }

@@ -30,13 +30,13 @@ class EmployeeRequestValidationTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"", "555-0101", "+1 (555) 010-1234", "+44 20 7946 0958", "5550101"})
+    @ValueSource(strings = {"", "5550100101", "555-010-0101", "(555) 010-1234", "555 010 1234"})
     void acceptsValidOrMissingPhoneNumbers(String phone) {
         assertThat(violationsFor(phone, "avery.chen@example.com")).isEmpty();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"abc", "555-01", "call me", "555.0101", "++15550101", "1234567890123456"})
+    @ValueSource(strings = {"abc", "call me", "555-0101", "+1-555-0101", "+1 555 010 1234", "55501001011", "555.010.0101"})
     void rejectsInvalidPhoneNumbers(String phone) {
         assertThat(violationsFor(phone, "avery.chen@example.com"))
                 .extracting(violation -> violation.getPropertyPath().toString())

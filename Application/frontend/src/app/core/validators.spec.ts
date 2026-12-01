@@ -9,14 +9,14 @@ describe('phoneValidator', () => {
     expect(validate(null)).toBeNull();
   });
 
-  it('accepts common phone formats', () => {
-    for (const phone of ['555-0101', '+1 (555) 010-1234', '+44 20 7946 0958', '5550101']) {
+  it('accepts 10-digit numbers with or without separators', () => {
+    for (const phone of ['5550100101', '555-010-0101', '(555) 010-1234', '555 010 1234']) {
       expect(validate(phone)).withContext(phone).toBeNull();
     }
   });
 
-  it('rejects letters, too few or too many digits, and unsupported separators', () => {
-    for (const phone of ['abc', '555-01', 'call me', '555.0101', '1234567890123456']) {
+  it('rejects letters, anything but exactly 10 digits, and unsupported separators', () => {
+    for (const phone of ['abc', 'call me', '555-0101', '+1-555-0101', '+1 555 010 1234', '55501001011', '555.010.0101']) {
       expect(validate(phone)).withContext(phone).toEqual({ phone: true });
     }
   });

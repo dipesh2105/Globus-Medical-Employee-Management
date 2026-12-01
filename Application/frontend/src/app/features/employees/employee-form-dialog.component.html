@@ -33,8 +33,8 @@
 
     <mat-form-field appearance="outline">
       <mat-label>Phone (optional)</mat-label>
-      <input matInput formControlName="phone" type="tel" autocomplete="off" placeholder="+1 (555) 010-1234">
-      @if (form.controls.phone.hasError('phone')) { <mat-error>Use 7–15 digits; only +, spaces, dashes and parentheses allowed.</mat-error> }
+      <input matInput formControlName="phone" type="tel" autocomplete="off" placeholder="555-010-1234">
+      @if (form.controls.phone.hasError('phone')) { <mat-error>Enter exactly 10 digits; spaces, dashes and parentheses are allowed.</mat-error> }
       @else if (form.controls.phone.hasError('server')) { <mat-error>{{ form.controls.phone.getError('server') }}</mat-error> }
     </mat-form-field>
 

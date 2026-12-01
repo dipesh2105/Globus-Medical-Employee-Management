@@ -88,11 +88,12 @@ public class EmployeeService {
     private String resolveDepartment(String department) {
         String name = department.trim();
         return departmentRepository.findFirstByNameIgnoreCase(name)
-                .map(Department::getName)
+                .map(existing -> existing.getName())
                 .orElseGet(() -> departmentRepository.saveAndFlush(new Department(name)).getName());
     }
 
+    /** Stores phones as their 10 digits only, so "(555) 010-1234" and "555-010-1234" are saved the same way. */
     private String normalizePhone(String phone) {
-        return phone == null || phone.isBlank() ? null : phone.trim();
+        return phone == null || phone.isBlank() ? null : phone.replaceAll("\\D", "");
     }
 }
