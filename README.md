@@ -19,4 +19,4 @@ A full-stack web app for managing an organisation's employee directory, built wi
 | [`api-test-collections`](api-test-collections) | PowerShell scripts that call each API endpoint |
 | [`AI_USAGE_LOG.md`](AI_USAGE_LOG.md) | AI tools, prompts, and how their output was reviewed |
 
-**Setup, demo accounts, schema and the full API reference are in [Application/README.md](Application/README.md).** For free hosting (Vercel + Render + TiDB Cloud), see [Application/deploy/VERCEL_RENDER_TIDB.md](Application/deploy/VERCEL_RENDER_TIDB.md).
+**Setup, demo accounts, schema and the full API reference are in [Application/README.md](Application/README.md).**
