@@ -1,0 +1,6 @@
+.eyebrow { margin: 22px 24px 0; color: var(--blue); font-size: 10px; font-weight: 800; letter-spacing: 1.4px; }
+h2[mat-dialog-title] { padding-top: 2px; font: 800 20px 'Manrope', sans-serif; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 16px; align-items: start; padding-top: 8px !important; }
+.wide { grid-column: 1 / -1; }
+mat-form-field { width: 100%; }
+@media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }

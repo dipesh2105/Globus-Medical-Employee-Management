@@ -1,0 +1,111 @@
+<section class="page-heading">
+  <div><p class="eyebrow">WORKFORCE INSIGHTS</p><h1>Employee reports</h1><p class="muted">Review headcount, status mix, and employee records.</p></div>
+  <div class="export-actions">
+    <button mat-stroked-button type="button" [disabled]="exporting() !== null || filters.invalid" (click)="export('pdf')">{{ exporting() === 'pdf' ? 'Exporting…' : '↓ PDF' }}</button>
+    <button mat-flat-button type="button" [disabled]="exporting() !== null || filters.invalid" (click)="export('excel')">{{ exporting() === 'excel' ? 'Exporting…' : '↓ Excel' }}</button>
+  </div>
+</section>
+@if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+
+<form class="panel report-filters" [formGroup]="filters" aria-label="Report filters">
+  <mat-form-field appearance="outline" class="range" subscriptSizing="dynamic">
+    <mat-label>Created between</mat-label>
+    <mat-date-range-input [rangePicker]="picker">
+      <input matStartDate formControlName="fromDate" placeholder="From">
+      <input matEndDate formControlName="toDate" placeholder="To">
+    </mat-date-range-input>
+    <mat-datepicker-toggle matIconSuffix [for]="picker" />
+    <mat-date-range-picker #picker />
+    @if (dateRangeInvalid) { <mat-error>"From" must be on or before "To".</mat-error> }
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Status</mat-label>
+    <mat-select formControlName="status">
+      <mat-option value="">All statuses</mat-option>
+      @for (item of statuses; track item) { <mat-option [value]="item">{{ item }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Department</mat-label>
+    <mat-select formControlName="department">
+      <mat-option value="">All departments</mat-option>
+      @for (item of departments(); track item) { <mat-option [value]="item">{{ item }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+    <mat-label>Search</mat-label>
+    <input matInput formControlName="search" placeholder="Name or email" autocomplete="off">
+  </mat-form-field>
+  <button mat-stroked-button type="button" (click)="resetFilters()">Reset</button>
+</form>
+
+<section class="summary-grid" aria-label="Employee summary">
+  <article class="summary-total"><span class="metric-label">TOTAL EMPLOYEES</span><strong>{{ summary().total }}</strong><small>Created in the selected date range</small></article>
+  @for (entry of statusEntries(); track entry[0]) {
+    <article class="summary-stat"><span class="metric-label">{{ entry[0] }}</span><strong>{{ entry[1] }}</strong>
+      <span class="metric-mark" [class.active]="entry[0] === 'Active'" [class.leave]="entry[0] === 'On Leave'" [class.inactive]="entry[0] === 'Inactive'"></span></article>
+  }
+</section>
+
+<section class="breakdowns">
+  <div class="panel">
+    <div class="section-title"><h2>By department</h2><span>Selected date range</span></div>
+    @if (departmentEntries().length === 0) { <p class="empty-note">No department data for this date range.</p> }
+    @else {
+      <div class="bar-list">@for (entry of departmentEntries(); track entry[0]) {
+        <div class="bar-row"><span>{{ entry[0] }}</span><div class="bar-track"><span [style.width.%]="summary().total ? entry[1] / summary().total * 100 : 0"></span></div><strong>{{ entry[1] }}</strong></div>
+      }</div>
+    }
+  </div>
+  <div class="panel">
+    <div class="section-title"><h2>Added by month</h2><span>Records created per month</span></div>
+    @if (monthEntries().length === 0) { <p class="empty-note">No records were created in this date range.</p> }
+    @else {
+      <div class="bar-list">@for (entry of monthEntries(); track entry.label) {
+        <div class="bar-row"><span>{{ entry.label }}</span><div class="bar-track month"><span [style.width.%]="entry.count / maxMonthCount() * 100"></span></div><strong>{{ entry.count }}</strong></div>
+      }</div>
+    }
+  </div>
+</section>
+
+<section class="panel report-table-section">
+  <div class="section-title"><div><h2>Employee detail</h2><span>{{ totalElements() }} matching records</span></div></div>
+  @if (loading()) { <mat-progress-bar mode="indeterminate" /> } @else { <div class="progress-spacer"></div> }
+  <div class="data-table-wrap">
+    <table mat-table [dataSource]="employees()" matSort [matSortActive]="sort.active" [matSortDirection]="sort.direction"
+           (matSortChange)="onSort($event)" class="data-table" aria-label="Report records">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Employee</th>
+        <td mat-cell *matCellDef="let employee"><strong>{{ employee.name }}</strong></td>
+      </ng-container>
+      <ng-container matColumnDef="department">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Department</th>
+        <td mat-cell *matCellDef="let employee">{{ employee.department }}</td>
+      </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Email</th>
+        <td mat-cell *matCellDef="let employee">{{ employee.email }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+        <td mat-cell *matCellDef="let employee">
+          <span class="status" [class.active]="employee.status === 'Active'" [class.leave]="employee.status === 'On Leave'"
+                [class.inactive]="employee.status === 'Inactive'">{{ employee.status }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="createdAt">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Created</th>
+        <td mat-cell *matCellDef="let employee">{{ employee.createdAt | date: 'mediumDate' : 'UTC' }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let employee; columns: columns"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="empty-state" [attr.colspan]="columns.length">
+          @if (!loading()) { <h2>No matching records</h2><p>Change the filters or widen the date range.</p> }
+        </td>
+      </tr>
+    </table>
+  </div>
+  <mat-paginator [length]="totalElements()" [pageSize]="pageSize" [pageIndex]="page" [hidePageSize]="true"
+                 [showFirstLastButtons]="true" (page)="onPage($event)" aria-label="Report pages" />
+</section>

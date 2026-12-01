@@ -1,0 +1,30 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+mysql-reset.sql
+
+# Dependencies and build output
+node_modules/
+target/
+dist/
+.angular/
+out-tsc/
+*.log
+
+# Local tooling (bundled JDK, Copilot/Azure agent files and sessions)
+.azure/
+.copilot-azure/
+.github/agents/
+.github/modernize/
+
+# Stray root-level npm install (the app's package.json lives in Application/frontend)
+/package.json
+/package-lock.json
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

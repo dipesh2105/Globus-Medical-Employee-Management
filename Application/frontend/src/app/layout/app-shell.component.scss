@@ -1,0 +1,26 @@
+:host { display: block; min-height: 100vh; }
+.topbar { height: 72px; display: flex; align-items: center; gap: 48px; padding: 0 5vw; background: #fff; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 11px; text-decoration: none; min-width: 230px; }
+.brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 6px; color: white; background: var(--blue); font: 800 13px 'Manrope', sans-serif; }
+.brand strong, .brand small { display: block; }
+.brand strong { font: 800 15px 'Manrope', sans-serif; }
+.brand small { margin-top: 2px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+nav { align-self: stretch; display: flex; gap: 8px; }
+nav a { display: flex; align-items: center; padding: 0 15px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 700; text-decoration: none; }
+nav a:hover, nav a.active { color: var(--blue); border-bottom-color: var(--blue); }
+.account { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 13px; font-weight: 700; }
+.avatar { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--blue-dark); background: var(--blue-wash); }
+.role-badge { padding: 3px 8px; border-radius: 99px; color: var(--muted); background: #eef0f2; font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+.role-badge.admin { color: var(--blue-dark); background: var(--blue-wash); }
+.sign-out {width: 34px; height: 34px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 20px; transform: rotate(45deg); }
+.sign-out:hover { background: var(--canvas); color: var(--ink); }
+.workspace { width: min(1240px, 92vw); margin: 36px auto 64px; }
+@media (max-width: 680px) {
+  .topbar { height: auto; min-height: 64px; flex-wrap: wrap; gap: 0 12px; padding: 12px 4vw; }
+  .brand { min-width: 0; margin-right: auto; }
+  .brand small { display: none; }
+  nav { order: 3; width: 100%; height: 42px; margin-top: 8px; }
+  nav a { padding: 0 12px; }
+  .account-name { display: none; }
+  .workspace { width: 92vw; margin-top: 24px; }
+}

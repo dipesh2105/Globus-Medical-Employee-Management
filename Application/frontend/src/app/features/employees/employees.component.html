@@ -1,0 +1,98 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">DIRECTORY</p>
+    <h1>Employees</h1>
+    <p class="muted">{{ auth.isAdmin ? 'Manage employee records and their current status.' : 'Browse the employee directory (read-only access).' }}</p>
+  </div>
+  @if (auth.isAdmin) { <button mat-flat-button type="button" (click)="openCreate()">＋ Add employee</button> }
+</section>
+
+@if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+
+<section class="filter-bar" aria-label="Employee filters">
+  <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+    <mat-label>Search</mat-label>
+    <input matInput [formControl]="search" placeholder="Name, email or department" autocomplete="off">
+    @if (search.value) { <button matSuffix mat-icon-button type="button" aria-label="Clear search" (click)="search.setValue('')">×</button> }
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Department</mat-label>
+    <mat-select [formControl]="department">
+      <mat-option value="">All departments</mat-option>
+      @for (item of departments(); track item) { <mat-option [value]="item">{{ item }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Status</mat-label>
+    <mat-select [formControl]="status">
+      <mat-option value="">All statuses</mat-option>
+      @for (item of statuses; track item) { <mat-option [value]="item">{{ item }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <button mat-stroked-button type="button" [disabled]="!hasFilters" (click)="clearFilters()">Clear filters</button>
+</section>
+
+<section class="panel" aria-label="Employee directory">
+  <div class="table-meta">
+    <strong>Employee directory</strong><span>{{ totalElements() }} records</span>
+    @if (auth.isAdmin) { <span class="hint">Click a row to edit</span> }
+  </div>
+  @if (loading()) { <mat-progress-bar mode="indeterminate" /> } @else { <div class="progress-spacer"></div> }
+
+  <div class="data-table-wrap">
+    <table mat-table [dataSource]="employees()" matSort [matSortActive]="sort.active" [matSortDirection]="sort.direction"
+           (matSortChange)="onSort($event)" class="data-table" aria-label="Employees">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Employee</th>
+        <td mat-cell *matCellDef="let employee">
+          <div class="person"><span class="initials">{{ employee.name.slice(0, 1).toUpperCase() }}</span><strong>{{ employee.name }}</strong></div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="department">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Department</th>
+        <td mat-cell *matCellDef="let employee">{{ employee.department }}</td>
+      </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Email</th>
+        <td mat-cell *matCellDef="let employee">
+          <a class="email" [href]="'mailto:' + employee.email" (click)="$event.stopPropagation()">{{ employee.email }}</a>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="phone">
+        <th mat-header-cell *matHeaderCellDef>Phone</th>
+        <td mat-cell *matCellDef="let employee">{{ employee.phone || '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+        <td mat-cell *matCellDef="let employee">
+          <span class="status" [class.active]="employee.status === 'Active'" [class.leave]="employee.status === 'On Leave'"
+                [class.inactive]="employee.status === 'Inactive'">{{ employee.status }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Actions</span></th>
+        <td mat-cell *matCellDef="let employee">
+          <div class="row-actions">
+            <button mat-icon-button type="button" matTooltip="Edit" [attr.aria-label]="'Edit ' + employee.name" (click)="edit(employee, $event)">✎</button>
+            <button mat-icon-button type="button" matTooltip="Remove" class="remove" [attr.aria-label]="'Remove ' + employee.name" (click)="remove(employee, $event)">×</button>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let employee; columns: columns" [class.clickable-row]="auth.isAdmin" (click)="onRowClick(employee)"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="empty-state" [attr.colspan]="columns.length">
+          @if (!loading()) {
+            <h2>No employees found</h2>
+            <p>{{ hasFilters ? 'Try adjusting or clearing your filters.' : 'There are no employee records yet.' }}</p>
+            @if (!hasFilters && auth.isAdmin) { <button mat-stroked-button type="button" (click)="openCreate()">Add employee</button> }
+          }
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <mat-paginator [length]="totalElements()" [pageSize]="pageSize" [pageIndex]="page" [hidePageSize]="true"
+                 [showFirstLastButtons]="true" (page)="onPage($event)" aria-label="Employee pages" />
+</section>

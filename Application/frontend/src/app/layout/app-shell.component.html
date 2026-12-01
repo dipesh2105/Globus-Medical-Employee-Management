@@ -1,0 +1,17 @@
+<header class="topbar">
+  <a class="brand" routerLink="/employees" aria-label="Globus Medical home">
+    <span class="brand-mark">GM</span>
+    <span><strong>Globus Medical</strong><small>PEOPLE OPERATIONS</small></span>
+  </a>
+  <nav aria-label="Main navigation">
+    <a routerLink="/employees" routerLinkActive="active">Employees</a>
+    @if (auth.isAdmin) { <a routerLink="/reports" routerLinkActive="active">Reports</a> }
+  </nav>
+  <div class="account">
+    <span class="avatar">{{ auth.username.slice(0, 1).toUpperCase() }}</span>
+    <span class="account-name">{{ auth.username }}</span>
+    <span class="role-badge" [class.admin]="auth.isAdmin">{{ auth.isAdmin ? 'Admin' : 'Read-only' }}</span>
+    <button class="sign-out" type="button" title="Sign out" aria-label="Sign out" (click)="auth.logout()">↗</button>
+  </div>
+</header>
+<main class="workspace"><router-outlet /></main>

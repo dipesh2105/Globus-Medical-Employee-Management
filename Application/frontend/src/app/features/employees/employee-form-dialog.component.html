@@ -1,0 +1,55 @@
+<p class="eyebrow">EMPLOYEE RECORD</p>
+<h2 mat-dialog-title>{{ isEdit ? 'Edit employee' : 'Add employee' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <mat-dialog-content class="form-grid">
+    <mat-form-field appearance="outline">
+      <mat-label>Full name</mat-label>
+      <input matInput formControlName="name" autocomplete="off" cdkFocusInitial>
+      @if (form.controls.name.hasError('required') || form.controls.name.hasError('blank')) { <mat-error>Name is required.</mat-error> }
+      @else if (form.controls.name.hasError('maxlength')) { <mat-error>Name must be 160 characters or fewer.</mat-error> }
+      @else if (form.controls.name.hasError('server')) { <mat-error>{{ form.controls.name.getError('server') }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Department</mat-label>
+      <input matInput formControlName="department" [matAutocomplete]="departmentAuto" autocomplete="off">
+      <mat-autocomplete #departmentAuto="matAutocomplete">
+        @for (option of departmentOptions(); track option) { <mat-option [value]="option">{{ option }}</mat-option> }
+      </mat-autocomplete>
+      <mat-hint>Pick one or type a new department</mat-hint>
+      @if (form.controls.department.hasError('required') || form.controls.department.hasError('blank')) { <mat-error>Department is required.</mat-error> }
+      @else if (form.controls.department.hasError('server')) { <mat-error>{{ form.controls.department.getError('server') }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="wide">
+      <mat-label>Work email</mat-label>
+      <input matInput formControlName="email" type="email" autocomplete="off">
+      @if (form.controls.email.hasError('required')) { <mat-error>Email is required.</mat-error> }
+      @else if (form.controls.email.hasError('email') || form.controls.email.hasError('pattern')) { <mat-error>Enter a valid email address, e.g. name&#64;company.com.</mat-error> }
+      @else if (form.controls.email.hasError('duplicate')) { <mat-error>An employee with this email already exists.</mat-error> }
+      @else if (form.controls.email.hasError('server')) { <mat-error>{{ form.controls.email.getError('server') }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Phone (optional)</mat-label>
+      <input matInput formControlName="phone" type="tel" autocomplete="off" placeholder="+1 (555) 010-1234">
+      @if (form.controls.phone.hasError('phone')) { <mat-error>Use 7–15 digits; only +, spaces, dashes and parentheses allowed.</mat-error> }
+      @else if (form.controls.phone.hasError('server')) { <mat-error>{{ form.controls.phone.getError('server') }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Status</mat-label>
+      <mat-select formControlName="status">
+        @for (item of statuses; track item) { <mat-option [value]="item">{{ item }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+
+    @if (formError()) { <p class="notice wide" role="alert">{{ formError() }}</p> }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="form.invalid || saving()">{{ saving() ? 'Saving…' : 'Save employee' }}</button>
+  </mat-dialog-actions>
+</form>
