@@ -17,6 +17,6 @@ public class DepartmentController {
 
     @GetMapping
     public List<String> list() {
-        return departmentRepository.findAll(Sort.by("name")).stream().map(Department::getName).toList();
+        return departmentRepository.findAll(Sort.by("name")).stream().map(department -> department.getName()).toList();
     }
 }

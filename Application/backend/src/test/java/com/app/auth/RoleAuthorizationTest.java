@@ -1,7 +1,5 @@
 package com.app.auth;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -21,6 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -28,6 +28,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = {EmployeeController.class, ReportController.class, DepartmentController.class})
 @Import(SecurityConfig.class)
+// Beans the controllers and security config need but these tests never stub.
+@MockitoBean(types = {
+    DepartmentRepository.class, ReportService.class, ReportExportService.class,
+    JwtService.class, DatabaseUserDetailsService.class
+})
 class RoleAuthorizationTest {
     private static final String VALID_EMPLOYEE = """
             {"name":"Avery Chen","department":"Engineering","email":"avery@example.com","status":"Active"}
@@ -38,16 +43,6 @@ class RoleAuthorizationTest {
 
     @MockitoBean
     private EmployeeService employeeService;
-    @MockitoBean
-    private DepartmentRepository departmentRepository;
-    @MockitoBean
-    private ReportService reportService;
-    @MockitoBean
-    private ReportExportService reportExportService;
-    @MockitoBean
-    private JwtService jwtService;
-    @MockitoBean
-    private DatabaseUserDetailsService userDetailsService;
 
     @Test
     void anonymousRequestsAreRejected() throws Exception {
@@ -56,16 +51,17 @@ class RoleAuthorizationTest {
 
     @Test
     @WithMockUser(roles = Roles.USER)
-    @SuppressWarnings("null")
     void userCanReadEmployeeDirectory() throws Exception {
-        when(employeeService.findEmployees(any(), any(), any(), any())).thenReturn(Page.empty());
+        // The list endpoint's defaults: no filters, first page of 10, sorted by name.
+        when(employeeService.findEmployees(null, null, null, PageRequest.of(0, 10, Sort.by("name"))))
+                .thenReturn(Page.empty());
         mockMvc.perform(get("/api/employees")).andExpect(status().isOk());
     }
 
     @Test
     @WithMockUser(roles = Roles.USER)
     void userCannotModifyEmployees() throws Exception {
-        mockMvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON).content(VALID_EMPLOYEE))
+        mockMvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON_VALUE).content(VALID_EMPLOYEE))
                 .andExpect(status().isForbidden());
         mockMvc.perform(delete("/api/employees/1")).andExpect(status().isForbidden());
     }
@@ -78,9 +74,8 @@ class RoleAuthorizationTest {
 
     @Test
     @WithMockUser(roles = Roles.ADMIN)
-    @SuppressWarnings("null")
     void adminCanDeleteEmployees() throws Exception {
-        when(employeeService.softDelete(anyLong())).thenReturn(new EmployeeDeleteResponse(1L, true));
+        when(employeeService.softDelete(1L)).thenReturn(new EmployeeDeleteResponse(1L, true));
         mockMvc.perform(delete("/api/employees/1")).andExpect(status().isOk());
     }
 
@@ -91,7 +86,7 @@ class RoleAuthorizationTest {
                 {"name":"Avery Chen","department":"Engineering","email":"avery@example.com",
                  "phone":"call me","status":"Active"}
                 """;
-        mockMvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON_VALUE).content(body))
                 .andExpect(status().isBadRequest());
     }
 }

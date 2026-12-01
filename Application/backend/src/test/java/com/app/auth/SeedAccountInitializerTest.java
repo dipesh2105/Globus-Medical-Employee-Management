@@ -2,36 +2,27 @@ package com.app.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-@ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class SeedAccountInitializerTest {
     // Low cost factor keeps the test fast; production uses the default.
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
+    // JUnit creates a new instance for every test, so each one starts from fresh demo accounts.
+    private final AppUser admin = new AppUser("av.chen", encoder.encode("password123"), Roles.ADMIN);
+    private final AppUser readonly = new AppUser("j.doe", encoder.encode("password123"), Roles.USER);
+    private final AppUserRepository users = repositoryWith(admin, readonly);
 
-    @Mock
-    private AppUserRepository users;
-
-    private AppUser admin;
-    private AppUser readonly;
-
-    @BeforeEach
-    void seedDemoAccounts() {
-        admin = new AppUser("av.chen", encoder.encode("password123"), Roles.ADMIN);
-        readonly = new AppUser("j.doe", encoder.encode("password123"), Roles.USER);
-        when(users.findByUsername("av.chen")).thenReturn(Optional.of(admin));
-        when(users.findByUsername("j.doe")).thenReturn(Optional.of(readonly));
+    private static AppUserRepository repositoryWith(AppUser... accounts) {
+        AppUserRepository repository = mock(AppUserRepository.class);
+        for (AppUser account : accounts) {
+            when(repository.findByUsername(account.getUsername())).thenReturn(Optional.of(account));
+        }
+        return repository;
     }
 
     private SeedAccountInitializer initializer(String adminPassword, String readonlyPassword, boolean readonlyEnabled) {
