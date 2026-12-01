@@ -121,3 +121,16 @@ Claude Code (Claude Opus 5.5) in the VS Code extension.
   - An empty `ACME_EMAIL` would have produced an invalid Caddyfile, so the production overlay now requires it.
   - Configured passwords must be at least 10 characters, and startup fails otherwise.
 - **Learning:** Container builds that succeed don't prove a deployment works; only running the real stack exercised the disabled-account path. Compose's `${VAR:?message}` makes missing production secrets fail fast with a readable error.
+
+### 10. Free hosting: Vercel + Render + TiDB Cloud
+- **Prompts:** "Can we host this on a platform completely free of cost?", then "Choose option 1" (Oracle Cloud), then "Cancel the hosting on Oracle, let's go for Vercel."
+- **AI output:** Researched current free tiers. Vercel has no Java runtime or MySQL, so the AI proposed Vercel (frontend) + Render free Docker service (API) + TiDB Cloud Starter (MySQL-compatible database). It added:
+  - `vercel.json`, with a `/api` rewrite to Render and the SPA fallback
+  - `render.yaml`, a Render Blueprint
+  - A login-page "waking up the server" state, and friendly 502/503/504 messages
+  - A deployment guide
+  - Removal of the Oracle guide and script, as requested
+- **Review/modification:**
+  - **TiDB tested locally** in Docker (v8.5.1) before committing to it. All Flyway migrations, Hibernate validation, CRUD, reports and exports worked, and the foreign key is enforced. One real difference surfaced: TiDB's default collation is case-sensitive, so "dept 1" created a second department next to "Dept 1". Department lookup is now case-insensitive in code (`findFirstByNameIgnoreCase`), so MySQL and TiDB behave the same.
+  - **Render limits measured, not assumed:** the API ran in a container capped at 512 MB and 0.1 CPU. It used about 230 MB, so memory is fine, but startup took about 100 s. Lazy initialization was tried and rejected (no faster startup, slower first request). The login page therefore retries health checks for up to 3 minutes, because Vercel's proxy times out after 30 s.
+- **Learning:** "MySQL-compatible" isn't identical; collation defaults alone changed behaviour. Free-tier CPU limits matter more than memory for JVM startup, so the UI has to handle cold starts explicitly.

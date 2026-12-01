@@ -1,0 +1,44 @@
+# Render Blueprint for the Spring Boot API (free plan).
+# Render -> New -> Blueprint -> select this repository. Values marked `sync: false`
+# are entered in the Render dashboard during setup and are never stored in git.
+# Full guide: Application/deploy/VERCEL_RENDER_TIDB.md
+services:
+  - type: web
+    name: globus-employee-api
+    runtime: docker
+    plan: free
+    # Keep the API in the same area as the TiDB cluster (AWS us-east-1 -> virginia).
+    region: virginia
+    dockerContext: ./Application/backend
+    dockerfilePath: ./Application/backend/Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - Application/backend/**
+    envVars:
+      # jdbc:mysql://<TiDB host>:4000/employee_db?sslMode=VERIFY_IDENTITY&createDatabaseIfNotExist=true&serverTimezone=UTC
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # Admin (av.chen) password, 10+ characters. Replaces the public demo password.
+      - key: APP_ADMIN_PASSWORD
+        sync: false
+      # Read-only demo user (j.doe). Set APP_READONLY_ENABLED=true and a password to use it.
+      - key: APP_READONLY_ENABLED
+        value: "false"
+      - key: APP_READONLY_PASSWORD
+        sync: false
+      # The Vercel URL, e.g. https://globus-employee-management.vercel.app
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: PORT
+        value: "8080"
+      # Measured at Render free limits (0.1 CPU, 512 MB): ~230 MB used, ~100 s startup.
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"

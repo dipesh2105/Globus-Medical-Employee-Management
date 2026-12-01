@@ -87,7 +87,7 @@ public class EmployeeService {
      */
     private String resolveDepartment(String department) {
         String name = department.trim();
-        return departmentRepository.findById(name)
+        return departmentRepository.findFirstByNameIgnoreCase(name)
                 .map(Department::getName)
                 .orElseGet(() -> departmentRepository.saveAndFlush(new Department(name)).getName());
     }

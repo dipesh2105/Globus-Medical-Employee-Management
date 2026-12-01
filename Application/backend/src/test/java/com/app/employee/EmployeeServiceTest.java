@@ -33,7 +33,7 @@ class EmployeeServiceTest {
         EmployeeRequest request = new EmployeeRequest(
                 " Avery Chen ", " Engineering ", " avery.chen@example.com ", " 555-0101 ", EmployeeStatus.ACTIVE);
         when(employeeRepository.existsByEmailIgnoreCase(request.email())).thenReturn(false);
-        when(departmentRepository.findById("Engineering")).thenReturn(Optional.of(new Department("Engineering")));
+        when(departmentRepository.findFirstByNameIgnoreCase("Engineering")).thenReturn(Optional.of(new Department("Engineering")));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         EmployeeResponse created = employeeService.create(request);
@@ -90,7 +90,7 @@ class EmployeeServiceTest {
         EmployeeRequest request = new EmployeeRequest(
                 "Avery Chen", " Research ", "avery.chen@example.com", null, EmployeeStatus.ACTIVE);
         when(employeeRepository.existsByEmailIgnoreCase(request.email())).thenReturn(false);
-        when(departmentRepository.findById("Research")).thenReturn(Optional.empty());
+        when(departmentRepository.findFirstByNameIgnoreCase("Research")).thenReturn(Optional.empty());
         when(departmentRepository.saveAndFlush(any(Department.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -107,8 +107,8 @@ class EmployeeServiceTest {
         EmployeeRequest request = new EmployeeRequest(
                 "Avery Chen", "engineering", "avery.chen@example.com", null, EmployeeStatus.ACTIVE);
         when(employeeRepository.existsByEmailIgnoreCase(request.email())).thenReturn(false);
-        // MySQL's case-insensitive collation returns the stored "Engineering" row for "engineering".
-        when(departmentRepository.findById("engineering")).thenReturn(Optional.of(new Department("Engineering")));
+        // The case-insensitive lookup returns the stored "Engineering" row for "engineering".
+        when(departmentRepository.findFirstByNameIgnoreCase("engineering")).thenReturn(Optional.of(new Department("Engineering")));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         EmployeeResponse created = employeeService.create(request);

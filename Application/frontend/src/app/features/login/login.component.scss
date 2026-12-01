@@ -24,3 +24,7 @@ mat-form-field { width: 100%; }
 .rings span:nth-child(2) { inset: 24%; }
 .rings span:nth-child(3) { inset: 37%; background: #ffffff09; }
 @media (max-width: 760px) { .login-page { grid-template-columns: 1fr; } .login-panel { width: min(420px, 86%); } .brand-line { margin-bottom: 54px; } .login-aside { display: none; } }
+.server-status { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 5px; color: var(--blue-dark); background: var(--blue-wash); font-size: 13px; line-height: 1.5; }
+.pulse { flex: 0 0 auto; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--blue); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }

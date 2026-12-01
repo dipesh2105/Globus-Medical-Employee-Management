@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 
 export type EmployeeStatus = 'Active' | 'On Leave' | 'Inactive';
 
@@ -60,6 +60,11 @@ export class ApiService {
 
   login(username: string, password: string): Promise<LoginResponse> {
     return firstValueFrom(this.http.post<LoginResponse>(`${this.baseUrl}/auth/login`, { username, password }));
+  }
+
+  /** Resolves when the API answers its health check within `timeoutMs`; rejects otherwise. */
+  health(timeoutMs: number): Promise<unknown> {
+    return firstValueFrom(this.http.get(`${this.baseUrl}/health`).pipe(timeout(timeoutMs)));
   }
 
   refreshToken(): Promise<LoginResponse> {

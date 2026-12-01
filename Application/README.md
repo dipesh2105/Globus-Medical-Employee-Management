@@ -67,7 +67,7 @@ Alternatively, `docker compose up -d --build` runs all three services.
 
 The stack is three containers: MySQL, the API (non-root, with a health check), and nginx. nginx serves the built Angular app and proxies `/api` to the API, so the browser only ever talks to one origin. For production, [`docker-compose.prod.yml`](docker-compose.prod.yml) adds **Caddy**, which gets and renews a Let's Encrypt HTTPS certificate automatically. Only Caddy is reachable from outside (ports 80 and 443); MySQL, the API and nginx stay on the private Docker network.
 
-**Free hosting:** see [deploy/ORACLE_CLOUD.md](deploy/ORACLE_CLOUD.md) for a step-by-step guide to running everything on an Oracle Cloud Always Free VM. One script, [`deploy/oracle-setup.sh`](deploy/oracle-setup.sh), does the server setup.
+**Free hosting:** see [deploy/VERCEL_RENDER_TIDB.md](deploy/VERCEL_RENDER_TIDB.md) for the step-by-step guide: frontend on Vercel, API on Render, database on TiDB Cloud, all on free plans. The Docker Compose setup below is for a server of your own.
 
 ### Production server (any Linux VM with Docker)
 
